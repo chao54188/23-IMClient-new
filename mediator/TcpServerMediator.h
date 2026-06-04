@@ -1,0 +1,27 @@
+#pragma once
+#include"./mediator/INetMediator.h"
+class TcpServerMediator :public INetMediator {
+    Q_OBJECT
+public:
+	TcpServerMediator();
+	~TcpServerMediator();
+	// 打开网络
+	bool openNet();
+	// 关闭网络
+	void closeNet();
+	// 转发数据（把net接收到的数据转给kernel）
+	// data: 要转发的数据是什么
+	// len: 转发的数据的长度
+	// from: 数据从哪来的，在UDP中IP决定了数据从哪来，是ulong类型，在TCP中SOCKET决定了数据从哪来，是uin virtual void transmitData(char* data, int len, unsigned long from)=0;
+	// 发送数据
+	// data: 要发送的数据内容
+	// len: 发送数据的长度
+	//关闭网络
+
+	void transmitData(char* data, int len, unsigned long from);
+	//发送数据
+	//data:要发送的数据内容
+	//len:发送数据的长度
+	//to:发给谁，在UDP中IP决定了发给谁，是ulong类型，在TCP中SOCKET决定了发给谁，是uint类型
+	bool sendData(char* data, int len, unsigned long to);
+};
