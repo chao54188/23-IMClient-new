@@ -1,6 +1,7 @@
 # pragma once
 #include "TcpServer.h"
 #include "../mediator/INetMediator.h"
+#include "../crypto/aesutil.h"
 
 using namespace std;
 TcpServer::TcpServer(INetMediator* p)
@@ -105,6 +106,8 @@ unsigned _stdcall TcpServer::recvThread(void* lpVoid)
 // 关闭网络
 void TcpServer::unInitNet()
 {
+    // 通知 accept 线程退出循环，防止在已关闭的 socket 上死循环
+    m_bRunning = false;
 
     // 关闭监听套接字
     if (m_sock != INVALID_SOCKET) {
@@ -151,7 +154,12 @@ void TcpServer::recvData()
         //先接收数据长度
         nRecvNum = recv(sock, (char*)&packSize, sizeof(int), 0);
         if (nRecvNum > 0) {
-            //接收数据内容
+            //校验长度合法性：至少一个IV，去掉IV后必须是16的倍数，且不超过上限
+            if (packSize < 16 || (packSize - 16) % 16 != 0 || packSize > MAX_PACK_SIZE) {
+                cout << "TcpServer::recvData invalid packSize:" << packSize << endl;
+                break;
+            }
+            //接收数据内容(IV+密文)
             //按照数据包的长度先new一个接收数据的空间
             char* packBuf = new char[packSize];
             //接收数据内容
@@ -168,8 +176,17 @@ void TcpServer::recvData()
                     break;
                 }
             }
-            // TODO:接收数据包成功，把数据传给中介者类（接收完数据包的时候nOffset变成包的长度）
-            m_pMediator->transmitData(packBuf, nOffset,sock);
+            //解密：明文缓冲由kernel负责回收，密文缓冲在此回收
+            char* plainBuf = new char[nOffset];
+            int plainLen = aesDecryptPacket(packBuf, nOffset, plainBuf, nOffset);
+            delete[] packBuf;
+            if (plainLen <= 0) {
+                delete[] plainBuf;
+                cout << "TcpServer::recvData decrypt fail, drop packet" << endl;
+                continue;
+            }
+            //把解密后的明文传给中介者类
+            m_pMediator->transmitData(plainBuf, plainLen, sock);
         }
         else {
             cout << "TcpServer::recvData error1:" << WSAGetLastError() << endl;
@@ -188,15 +205,26 @@ bool TcpServer::sendData(char* data, int len, unsigned long to)
         return false;
     }
 
-    // 2. 先发数据长度len
-    int nSendNum = send(to, (char*)&len, sizeof(int), 0);
+    // 2. 加密：用临时缓冲，不修改调用方的数据
+    char* encBuf = new char[len + 32];
+    int encLen = aesEncryptPacket(data, len, encBuf, len + 32);
+    if (encLen <= 0) {
+        delete[] encBuf;
+        cout << "TcpServer::sendData encrypt error" << endl;
+        return false;
+    }
+
+    // 3. 先发加密后数据的长度encLen
+    int nSendNum = send(to, (char*)&encLen, sizeof(int), 0);
     if (nSendNum == SOCKET_ERROR) {
+        delete[] encBuf;
         cout << "TcpServer::sendData error0:" << WSAGetLastError() << endl;
         return false;
     }
 
-    // 3. 再发数据内容
-    int nSendNum1 = send(to, data, len, 0);
+    // 4. 再发数据内容（IV+密文）
+    int nSendNum1 = send(to, encBuf, encLen, 0);
+    delete[] encBuf;
     if (nSendNum1 == SOCKET_ERROR) {
         cout << "TcpServer::sendData error1:" << WSAGetLastError() << endl;
         return false;

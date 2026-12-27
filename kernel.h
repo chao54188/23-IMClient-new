@@ -34,6 +34,7 @@ public:
     void dealProtAddFriendRs(char*pbuf,int len,unsigned long);
     void dealProtAddFriendRq(char*pbuf,int len,unsigned long);
      void dealProtAddFriendOffline(char*pbuf,int len,unsigned long);
+    void dealProtDeleteFriendRs(char*pbuf,int len,unsigned long);
     void dealProtFileTransferRq(char*pbuf,int len,unsigned long);
     void dealProtFileTransferRs(char*pbuf,int len,unsigned long);
     void dealProtFileData(char*pbuf,int len,unsigned long);
@@ -63,6 +64,8 @@ public slots:
     void slot_MsgToSERVER(int, QString);
     //向服务端发送添加好友请求
     void slots_addFriend(QString);
+    //向服务端发送删除好友请求
+    void slots_deleteFriend(QString);
     //定时器，模拟别人向我发送好友请求
     void slots_addFriendTimer();
     //定时器，模拟好友上线

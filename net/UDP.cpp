@@ -2,6 +2,7 @@
 
 #include"Udp.h"
 #include "../mediator/INetMediator.h"
+#include "../crypto/aesutil.h"
 
 using namespace std;
 
@@ -113,19 +114,28 @@ using namespace std;
 	void Udp::recvData()
 	{
 		int nRecvNum = 0;
-		char recvBuf[4096] = "";
+		//加密后最大包约4144字节，8192足够且防止4096静默截断
+		char recvBuf[8192] = "";
 		sockaddr_in addrFrom = {};
 		int addrSize = sizeof(addrFrom);
 		//循环接收数据
 		while (m_bRunning) {
 			nRecvNum = recvfrom(m_sock, recvBuf, sizeof(recvBuf), 0, (sockaddr*)&addrFrom, &addrSize);
 			if (nRecvNum > 0) {
-				//接收数据成功，按照数据的长度申请一个新的空间
-				char* packBuf = new char[nRecvNum];
-				//把接收到的数据拷贝到新空间中
-				memcpy(packBuf, recvBuf, nRecvNum);
+				//校验并解密（IV+密文）
+				if (nRecvNum < 16 || (nRecvNum - 16) % 16 != 0) {
+					cout << "Udp::recvData invalid encrypted packet len:" << nRecvNum << endl;
+					continue;
+				}
+				char* plainBuf = new char[nRecvNum];
+				int plainLen = aesDecryptPacket(recvBuf, nRecvNum, plainBuf, nRecvNum);
+				if (plainLen <= 0) {
+					delete[] plainBuf;
+					cout << "Udp::recvData decrypt fail, drop packet" << endl;
+					continue;
+				}
 				//：把新空间的数据传给中介者类transmitData(新空间在kernel类中回收)
-				m_pMediator->transmitData(packBuf, nRecvNum, addrFrom.sin_addr.S_un.S_addr);
+				m_pMediator->transmitData(plainBuf, plainLen, addrFrom.sin_addr.S_un.S_addr);
 			}
 			else {
 				cout << "Udp::recvData error:" << endl;
@@ -144,12 +154,21 @@ using namespace std;
 			cout << "Udp::sendData paramater error" << endl;
 			return false;
 		}
-		//2、发送数据
+		//2、加密：用临时缓冲，不修改调用方的数据
+		char* encBuf = new char[len + 32];
+		int encLen = aesEncryptPacket(data, len, encBuf, len + 32);
+		if (encLen <= 0) {
+			delete[] encBuf;
+			cout << "Udp::sendData encrypt error" << endl;
+			return false;
+		}
+		//3、发送数据（IV+密文）
 		sockaddr_in addrTo = {};
 		addrTo.sin_family = AF_INET;
 		addrTo.sin_port = htons(UDP_PORT);
 		addrTo.sin_addr.S_un.S_addr = to;
-		int nSendNum = sendto(m_sock, data, len, 0, (sockaddr*)&addrTo, sizeof(addrTo));
+		int nSendNum = sendto(m_sock, encBuf, encLen, 0, (sockaddr*)&addrTo, sizeof(addrTo));
+		delete[] encBuf;
 		if (SOCKET_ERROR == nSendNum) {
 			cout << "Udp::sendData error:" << WSAGetLastError() << endl;
 			return false;

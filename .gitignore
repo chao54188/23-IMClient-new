@@ -361,3 +361,26 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Local build / IDE / runtime files added during repository cleanup
+build/
+build-*/
+build-debug/
+bulid-debug/
+.vs/
+*.pro.user
+*.pro.user.*
+*.o
+*.obj
+*.exe
+*.dll
+*.a
+*.pdb
+*.ilk
+*.idb
+*.qtc_clangd/
+.qmake.stash
+Makefile*
+received/
+*.db
+*.ipch
+*.vsidx

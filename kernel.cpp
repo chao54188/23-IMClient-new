@@ -39,6 +39,7 @@ Kernel::Kernel(QObject *parent)
     m_dealFunarr[DEF_PROT_ADD_FRIEND_RS-DEF_PROT_BASE]=&Kernel::dealProtAddFriendRs;
     m_dealFunarr[DEF_PROT_ADD_FRIEND_RQ-DEF_PROT_BASE]=&Kernel::dealProtAddFriendRq;
     m_dealFunarr[DEF_PROT_FRIEND_OFFLINE-DEF_PROT_BASE]=&Kernel::dealProtAddFriendOffline;
+    m_dealFunarr[DEF_PROT_DELETE_FRIEND_RS-DEF_PROT_BASE]=&Kernel::dealProtDeleteFriendRs;
     m_dealFunarr[DEF_PROT_FILE_TRANSFER_RQ-DEF_PROT_BASE]=&Kernel::dealProtFileTransferRq;
     m_dealFunarr[DEF_PROT_FILE_TRANSFER_RS-DEF_PROT_BASE]=&Kernel::dealProtFileTransferRs;
     m_dealFunarr[DEF_PROT_FILE_DATA-DEF_PROT_BASE]=&Kernel::dealProtFileData;
@@ -58,6 +59,7 @@ Kernel::Kernel(QObject *parent)
     connect(m_login,SIGNAL(signals_quit()),this,SLOT(slots_quit()));
    // connect(this,SIGNAL(signals_sendMsgToKernal(int,QString)),this,SLOT(slot_MsgToSERVER(int,QString)));
     connect(m_pmainWidget,&MainWidget::signals_addFriend,this,&Kernel::slots_addFriend);
+    connect(m_pmainWidget,&MainWidget::signals_deleteFriend,this,&Kernel::slots_deleteFriend);
     connect(m_pmainWidget,&MainWidget::signals_offLine,this,&Kernel::slots_offline);
     connect(m_pmainWidget, SIGNAL(signals_sendMsgToKernal(int,QString)),
             this, SLOT(slot_MsgToSERVER(int,QString)));
@@ -300,6 +302,24 @@ void Kernel::dealProtAddFriendRq(char*pbuf,int len,unsigned long)
 
 
     }
+void Kernel::dealProtDeleteFriendRs(char*pbuf,int len,unsigned long)
+    {  qDebug()<<__func__;
+    PROT_DELETE_FRIEND_RS* pDelRs=(PROT_DELETE_FRIEND_RS*)pbuf;
+    QString nick=gb2312ToUtf8(pDelRs->frinick);
+    if(pDelRs->result==DELFRI_RESULT_SUCC)
+    {
+        m_pmainWidget->removeFriend(pDelRs->friendid);
+        QMessageBox::information(nullptr,"提示",QString("已成功删除好友【%1】").arg(nick));
+    }
+    else if(pDelRs->result==DELFRI_RESULT_FAIL)
+    {
+        QMessageBox::information(nullptr,"提示",QString("【%1】不是你的好友，无法删除").arg(nick));
+    }
+    else if(pDelRs->result==DELFRI_RESULT_NOEXIST)
+    {
+        QMessageBox::information(nullptr,"提示",QString("【%1】不存在").arg(nick));
+    }
+    }
 
 void Kernel:: slots_sendRgisterInfo(QString nick,QString tel,QString pass)
 {  qDebug()<<__func__;
@@ -356,6 +376,15 @@ void  Kernel::slots_addFriend(QString nick)
     //模拟服务器
     qDebug()<<QString("服务器收到了%1(%2)添加%3的好友请求").arg(addFriRq.myid).arg(addFriRq.mynick).arg(addFriRq.frinick);
      m_pMediator->sendData((char*)&addFriRq, sizeof(addFriRq), 6);
+    }
+void  Kernel::slots_deleteFriend(QString nick)
+    {  qDebug()<<__func__;
+    PROT_DELETE_FRIEND_RQ delFriRq;
+    delFriRq.myid=m_pmainWidget->getUserId();
+    strcpy_s(delFriRq.mynick,30,m_pmainWidget->getUserNick().toStdString().c_str());
+    utf8ToGb2312(nick,delFriRq.frinick,30);
+    qDebug()<<QString("服务器收到了%1(%2)删除%3的好友请求").arg(delFriRq.myid).arg(delFriRq.mynick).arg(delFriRq.frinick);
+    m_pMediator->sendData((char*)&delFriRq, sizeof(delFriRq), 6);
     }
   void Kernel::slots_addFriendTimer()
         {  qDebug()<<__func__;

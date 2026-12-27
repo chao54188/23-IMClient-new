@@ -53,6 +53,8 @@ public:
     void addGroupMember(int groupId,int userId,QString nick,int imgid,int status);
     //清空群成员列表
     void clearGroupMembers(int groupId);
+    //移除好友
+    void removeFriend(int friendid);
     //显示群成员对话框
     void showMemberDialog(int groupId);
     //显示已接收文件
@@ -63,6 +65,7 @@ public:
 signals:
         void signals_sendMsgToKernal(int,QString);
         void signals_addFriend(QString);
+        void signals_deleteFriend(QString);
         void signals_offLine();
         void signals_sendFile(int,QString);
         void signals_createGroup(QString);

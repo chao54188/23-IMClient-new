@@ -49,6 +49,10 @@
 #define DEF_PROT_GROUP_MEMBER_INFO  (DEF_PROT_BASE+20)
 //群文件传输请求
 #define DEF_PROT_GROUP_FILE_TRANSFER_RQ  (DEF_PROT_BASE+21)
+//删除好友请求
+#define DEF_PROT_DELETE_FRIEND_RQ   (DEF_PROT_BASE+22)
+//删除好友回复
+#define DEF_PROT_DELETE_FRIEND_RS   (DEF_PROT_BASE+23)
 
 
 
@@ -88,6 +92,10 @@
 //添加好友回复，用户不存在
 #define ADDFRI_RESULT_NOEXIST 3
 
+//删除好友结果
+#define DELFRI_RESULT_SUCC     0
+#define DELFRI_RESULT_FAIL     1
+#define DELFRI_RESULT_NOEXIST  2
 
 
 using prottype=unsigned int;
@@ -332,6 +340,28 @@ struct PROT_GROUP_FILE_TRANSFER_RQ
     int fileSize;
     PROT_GROUP_FILE_TRANSFER_RQ():prot_type(DEF_PROT_GROUP_FILE_TRANSFER_RQ),
         userId(0),groupId(0),fileId(0),fileName{0},fileSize(0){}
+};
+//删除好友请求
+struct PROT_DELETE_FRIEND_RQ
+{
+    prottype prot_type;
+    int myid;
+    char mynick[30];
+    char frinick[30];
+    PROT_DELETE_FRIEND_RQ():prot_type(DEF_PROT_DELETE_FRIEND_RQ),
+        myid(0),mynick{0},frinick{0}{}
+};
+//删除好友回复
+struct PROT_DELETE_FRIEND_RS
+{
+    prottype prot_type;
+    int result;
+    int myid;
+    char mynick[30];
+    int friendid;
+    char frinick[30];
+    PROT_DELETE_FRIEND_RS():prot_type(DEF_PROT_DELETE_FRIEND_RS),
+        result(DELFRI_RESULT_SUCC),myid(0),mynick{0},friendid(0),frinick{0}{}
 };
 
 

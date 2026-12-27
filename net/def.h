@@ -8,6 +8,8 @@
 #define UDP_PORT 8888
 //等待TCP连接的队列长度
 #define TCP_LISTEN_MAX (100)
+//单个加密包的最大长度（IV+密文），防止恶意长度导致巨量分配
+#define MAX_PACK_SIZE (100*1024)
 #define DEF_PROT_BASE  1000
 //注册请求
 #define DEF_PROT_REGISTER_RQ    (DEF_PROT_BASE+0)
@@ -51,6 +53,10 @@
 #define DEF_PROT_GROUP_JOIN_RQ      (DEF_PROT_BASE+19)
 //群成员信息
 #define DEF_PROT_GROUP_MEMBER_INFO  (DEF_PROT_BASE+20)
+//删除好友请求
+#define DEF_PROT_DELETE_FRIEND_RQ   (DEF_PROT_BASE+22)
+//删除好友回复
+#define DEF_PROT_DELETE_FRIEND_RS   (DEF_PROT_BASE+23)
 
 
 
@@ -90,6 +96,10 @@
 //添加好友回复，用户不存在
 #define ADDFRI_RESULT_NOEXIST 3
 
+//删除好友结果
+#define DELFRI_RESULT_SUCC     0
+#define DELFRI_RESULT_FAIL     1
+#define DELFRI_RESULT_NOEXIST  2
 
 
 using prottype=unsigned int;
@@ -322,6 +332,28 @@ struct PROT_GROUP_MEMBER_INFO
     int status;
     PROT_GROUP_MEMBER_INFO():prot_type(DEF_PROT_GROUP_MEMBER_INFO),
         groupId(0),userId(0),nick{0},imgid(0),status(0){}
+};
+//删除好友请求
+struct PROT_DELETE_FRIEND_RQ
+{
+    prottype prot_type;
+    int myid;
+    char mynick[30];
+    char frinick[30];
+    PROT_DELETE_FRIEND_RQ():prot_type(DEF_PROT_DELETE_FRIEND_RQ),
+        myid(0),mynick{0},frinick{0}{}
+};
+//删除好友回复
+struct PROT_DELETE_FRIEND_RS
+{
+    prottype prot_type;
+    int result;
+    int myid;
+    char mynick[30];
+    int friendid;
+    char frinick[30];
+    PROT_DELETE_FRIEND_RS():prot_type(DEF_PROT_DELETE_FRIEND_RS),
+        result(DELFRI_RESULT_SUCC),myid(0),mynick{0},friendid(0),frinick{0}{}
 };
 
 

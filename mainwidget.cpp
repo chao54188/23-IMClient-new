@@ -14,6 +14,7 @@
 #include<QLabel>
 #include<QListWidget>
 #define ADD_FRI "添加好友"
+#define DEL_FRI "删除好友"
 #define SYS_SET "系统设置"
 #define CREATE_GROUP "创建群聊"
 #define JOIN_GROUP "加入群聊"
@@ -29,6 +30,7 @@ MainWidget::MainWidget(QWidget *parent)
     connect(ui->pb_menu,&QPushButton::clicked,this,& MainWidget:: slots_showMenu);
     //为菜单添加两个行为
     m_pMenu->addAction(ADD_FRI);
+    m_pMenu->addAction(DEL_FRI);
     m_pMenu->addAction(SYS_SET);
 
     connect(m_pMenu,&QMenu::triggered,this,&MainWidget::slots_triggerMenu);
@@ -180,6 +182,22 @@ void MainWidget:: slots_triggerMenu(QAction *pAction)
     else if(pAction->text()==SYS_SET)
     {
         QMessageBox::information(this,"提示","功能有待实现");
+    }
+    else if(pAction->text()==DEL_FRI)
+    {
+        QString nick= QInputDialog::getText(this,"删除好友","请输入好友昵称");
+        nick=nick.trimmed();
+        if(nick.isEmpty())
+        {
+            QMessageBox::information(this,"提示","好友昵称不能为空");
+            return;
+        }
+        if(m_userNick==nick)
+        {
+            QMessageBox::information(this,"提示","不能删除自己");
+            return;
+        }
+        emit signals_deleteFriend(nick);
     }
 }
  void MainWidget:: setFriOffLine(int friendid)
@@ -414,4 +432,23 @@ void MainWidget::slots_showReceivedFiles()
         dir.mkpath(".");
     QString path=dir.absolutePath();
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+void MainWidget::removeFriend(int friendid)
+{
+    if(m_friendItemMap.count(friendid))
+    {
+        FriendItem* pItem=m_friendItemMap[friendid];
+        //从QListWidget中移除对应的QListWidgetItem
+        for(int i=0;i<ui->lw_friendlist->count();i++)
+        {
+            QListWidgetItem* pLwItem=ui->lw_friendlist->item(i);
+            if(ui->lw_friendlist->itemWidget(pLwItem)==pItem)
+            {
+                delete ui->lw_friendlist->takeItem(i);
+                break;
+            }
+        }
+        delete pItem;
+        m_friendItemMap.erase(friendid);
+    }
 }

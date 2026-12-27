@@ -7,9 +7,10 @@ CONFIG += c++17
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
- LIBS += -lws2_32
+ LIBS += -lws2_32 -lbcrypt
 SOURCES += \
     chatwidget.cpp \
+    crypto/aesutil.cpp \
     frienditem.cpp \
     kernel.cpp \
     loginwidget.cpp \
@@ -25,6 +26,7 @@ SOURCES += \
 
 HEADERS += \
     chatwidget.h \
+    crypto/aesutil.h \
     def/def.h \
     frienditem.h \
     kernel.h \
